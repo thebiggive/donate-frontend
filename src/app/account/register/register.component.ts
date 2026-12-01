@@ -263,6 +263,7 @@ export class RegisterComponent implements OnInit, OnDestroy, AfterViewInit {
 
     if (!captchaResponse) {
       this.error = 'Captcha error – please try again';
+      this.processing = false;
       return;
     }
 
@@ -312,6 +313,7 @@ export class RegisterComponent implements OnInit, OnDestroy, AfterViewInit {
 
     if (!captchaResponse) {
       this.error = 'Captcha error – please try again';
+      this.processing = false;
       return;
     }
 
