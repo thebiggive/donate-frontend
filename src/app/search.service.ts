@@ -12,6 +12,13 @@ export type SelectedType = {
   theme?: string;
 };
 
+export type SearchLocation = {
+  coords: {
+    latitude: number;
+    longitude: number;
+  };
+};
+
 const sortOptions = {
   amountRaised: 'Most raised',
   leastRaised: 'Least raised',
@@ -34,6 +41,7 @@ export class SearchService {
 
   nonDefaultsActive: boolean;
   selectedSortLabel?: sortLabel;
+  geoLocationPosition: SearchLocation | undefined;
 
   constructor() {
     this.changed = new EventEmitter();
@@ -175,7 +183,7 @@ export class SearchService {
    * Get just the params which should be in the query string as they diverge
    * from the defaults.
    */
-  getQueryParams(defaultSort = '', location: GeolocationPosition | undefined): { [key: string]: string } {
+  getQueryParams(defaultSort = '', location: SearchLocation | undefined): { [key: string]: string } {
     const defaults: { [key: string]: string } = SearchService.selectedDefaults(defaultSort);
     const queryParams: { [key: string]: string } = {};
     const length = this.selected.term?.length || 0;
