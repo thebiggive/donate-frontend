@@ -11,6 +11,8 @@ import { of } from 'rxjs';
 import { DonationStartContainerComponent } from './donation-start-container.component';
 import { DonationStartFormComponent } from '../donation-start-form/donation-start-form.component';
 import { TBG_DONATE_STORAGE } from '../../donation.service';
+import { CloudflareService } from '../../cloudflare.service';
+import { Person } from '../../person.model';
 import { MatomoModule } from 'ngx-matomo-client';
 
 // See https://medium.com/angular-in-depth/angular-unit-testing-viewchild-4525e0c7b756
@@ -67,6 +69,23 @@ describe('DonationStartContainer', () => {
     component.ngAfterViewInit();
     expect(component).toBeTruthy();
     expect(component.identityService.getIdAndJWT).toHaveBeenCalled();
+  });
+
+  it('retries loading authed person when Cloudflare challenge passes and donor is not loaded', () => {
+    spyOn(component.identityService, 'getIdAndJWT').and.returnValue({ id: 'test-person-id', jwt: 'test-jwt' });
+    spyOn(component, 'loadAuthedPersonInfo');
+    component.donor = undefined;
+
+    const cfService = TestBed.inject(CloudflareService);
+    cfService.notifyPassed();
+
+    expect(component.loadAuthedPersonInfo).toHaveBeenCalledWith('test-person-id', 'test-jwt');
+  });
+
+  it('updates donor when setDonor is called', () => {
+    const dummyPerson = { id: 'p123', first_name: 'Jane' } as Person;
+    component.setDonor(dummyPerson);
+    expect(component.donor).toEqual(dummyPerson);
   });
 
   const getDummyCampaign = (campaignId: string) => {

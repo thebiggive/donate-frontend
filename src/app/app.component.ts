@@ -34,6 +34,7 @@ import {
   CookiePreferenceService,
 } from './cookiePreference.service';
 import { CloudflareService } from './cloudflare.service';
+import { Toast } from './toast.service';
 import { Observable, Subscription } from 'rxjs';
 import { supportedBrowsers } from '../supportedBrowsers';
 import { detect } from 'detect-browser';
@@ -42,6 +43,7 @@ declare global {
   interface Window {
     onTurnstileSuccess?: (token: string) => void;
     onTurnstileExpired?: () => void;
+    onTurnstileError?: (errorCode?: string | number) => void;
   }
 }
 
@@ -64,6 +66,7 @@ export class AppComponent implements AfterViewInit, OnDestroy, OnInit {
   private platformId = inject(PLATFORM_ID);
   private matomoTracker = inject(MatomoTracker);
   private router = inject(Router);
+  private toast = inject(Toast);
   protected turnstileSiteKey = environment.turnstileSiteKey;
   protected turnstileWidgetVisible = signal(true);
   private viewportScroller = inject(ViewportScroller);
@@ -127,6 +130,7 @@ export class AppComponent implements AfterViewInit, OnDestroy, OnInit {
     afterNextRender(() => {
       window.onTurnstileSuccess = this.onTurnstileSuccess.bind(this);
       window.onTurnstileExpired = this.onTurnstileExpired.bind(this);
+      window.onTurnstileError = this.onTurnstileError.bind(this);
 
       if (this.turnstileSiteKey) {
         const turnstileScript = document.createElement('script');
@@ -185,6 +189,22 @@ export class AppComponent implements AfterViewInit, OnDestroy, OnInit {
 
   onTurnstileExpired() {
     this.turnstileWidgetVisible.set(true);
+  }
+
+  onTurnstileError(errorCode?: string | number) {
+    console.error('Turnstile challenge error:', errorCode);
+    this.turnstileWidgetVisible.set(true);
+    this.matomoTracker.trackEvent(
+      'turnstile_error',
+      'challenge_failed',
+      errorCode !== undefined ? `Error code: ${errorCode}` : 'unknown',
+    );
+    this.toast.showError(
+      errorCode
+        ? `Security challenge failed (${errorCode}). Please reload the page or try another browser.`
+        : 'Security challenge failed. Please reload the page or try another browser.',
+    );
+    this.cdr.markForCheck();
   }
 
   /**

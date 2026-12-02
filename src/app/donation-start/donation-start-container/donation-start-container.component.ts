@@ -16,6 +16,7 @@ import { CampaignService } from '../../campaign.service';
 import { Donation } from '../../donation.model';
 import { Person } from '../../person.model';
 import { IdentityService } from '../../identity.service';
+import { CloudflareService } from '../../cloudflare.service';
 import { environment } from '../../../environments/environment';
 import { DonationStartFormComponent } from '../donation-start-form/donation-start-form.component';
 import { ImageService } from '../../image.service';
@@ -49,6 +50,7 @@ const reservedForToken = new InjectionToken<TimeLeftPipe>('reservedFor');
   providers: [{ provide: reservedForToken, useClass: TimeLeftPipe }],
 })
 export class DonationStartContainerComponent implements AfterViewInit, OnInit {
+  cfService = inject(CloudflareService);
   identityService = inject(IdentityService);
   private imageService = inject(ImageService);
   private liveAnnouncer = inject(LiveAnnouncer);
@@ -72,6 +74,13 @@ export class DonationStartContainerComponent implements AfterViewInit, OnInit {
   showDebugInfo = environment.showDebugInfo;
 
   constructor() {
+    this.cfService.challengePassed$.pipe(takeUntilDestroyed()).subscribe(() => {
+      const idAndJWT = this.identityService.getIdAndJWT();
+      if (idAndJWT && !this.donor) {
+        this.loadAuthedPersonInfo(idAndJWT.id, idAndJWT.jwt);
+      }
+    });
+
     if (isPlatformBrowser(this.platformId)) {
       this.isOffline$ = merge(of(null), fromEvent(window, 'online'), fromEvent(window, 'offline')).pipe(
         map(() => !navigator.onLine),
@@ -167,6 +176,10 @@ export class DonationStartContainerComponent implements AfterViewInit, OnInit {
   setDonation = (donation?: Donation) => {
     this.donation = donation;
     this.updateReservationExpiryTime();
+  };
+
+  setDonor = (donor?: Person) => {
+    this.donor = donor;
   };
 
   hideDebugInfo(event: Event) {
