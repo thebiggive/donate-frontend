@@ -7,7 +7,13 @@ import {
   TitleStrategy,
 } from '@angular/router';
 import { APP_BASE_HREF, isPlatformBrowser, isPlatformServer } from '@angular/common';
-import { HttpErrorResponse, HttpInterceptorFn, provideHttpClient, withInterceptors } from '@angular/common/http';
+import {
+  HttpErrorResponse,
+  HttpEvent,
+  HttpInterceptorFn,
+  provideHttpClient,
+  withInterceptors,
+} from '@angular/common/http';
 import { MAT_CHECKBOX_DEFAULT_OPTIONS } from '@angular/material/checkbox';
 import { MAT_RADIO_DEFAULT_OPTIONS } from '@angular/material/radio';
 import { provideClientHydration } from '@angular/platform-browser';
@@ -15,7 +21,7 @@ import { defineCustomElements } from '@biggive/components/loader';
 import { setAssetPath } from '@biggive/components/dist/components';
 import { provideMatomo, withRouteData, withRouter } from 'ngx-matomo-client';
 import { LOCAL_STORAGE } from 'ngx-webstorage-service';
-import { catchError, switchMap, take, throwError } from 'rxjs';
+import { Observable, catchError, switchMap, take, throwError } from 'rxjs';
 import { register as registerSwiper } from 'swiper/element/bundle';
 
 import { routes } from './app.routes';
@@ -33,7 +39,11 @@ export const donateSsrHeaderInterceptor: HttpInterceptorFn = (req, next) => {
   const platformId = inject(PLATFORM_ID);
   const token = inject(SSR_CLOUDFLARE_TOKEN, { optional: true });
 
-  if (isPlatformServer(platformId) && token && ssrTrustedHosts.includes(new URL(req.url).host)) {
+  if (
+    isPlatformServer(platformId) &&
+    token &&
+    ssrTrustedHosts.includes(new URL(req.url, environment.donateUriPrefix).host)
+  ) {
     req = req.clone({
       setHeaders: {
         'X-TBG-Donate-SSR-Token': token,
@@ -51,41 +61,45 @@ export const donateSsrHeaderInterceptor: HttpInterceptorFn = (req, next) => {
 export const cloudflareInterceptor: HttpInterceptorFn = (req, next) => {
   const cfService = inject(CloudflareService);
   const platformId = inject(PLATFORM_ID);
-  const challengePassVersion = cfService.getChallengePassVersion();
 
-  if (internalApiHosts.includes(new URL(req.url).host)) {
+  const isInternal = internalApiHosts.includes(new URL(req.url, environment.donateUriPrefix).host);
+  if (isInternal) {
     req = req.clone({
       withCredentials: true,
     });
   }
 
-  return next(req).pipe(
-    catchError((error: HttpErrorResponse) => {
-      // Could in theory be a later 403 from the API, but showing an extra Turnstile is relatively harmless and that should be rare.
-      const isProbablyCloudflareBlock =
-        Boolean(environment.turnstileSiteKey) &&
-        isPlatformBrowser(platformId) &&
-        (error.status === 403 ||
-          error.status === 503 ||
-          (error.status === 0 && internalApiHosts.includes(new URL(req.url, environment.donateUriPrefix).host)));
+  const handleWithRetry = (request: typeof req): Observable<HttpEvent<unknown>> => {
+    const challengePassVersion = cfService.getChallengePassVersion();
 
-      if (isProbablyCloudflareBlock) {
-        if (cfService.hasChallengePassedSince(challengePassVersion)) {
-          return next(req);
+    return next(request).pipe(
+      catchError((error: HttpErrorResponse) => {
+        // Could in theory be a later 403 from the API, but showing an extra Turnstile is relatively harmless and that should be rare.
+        const isProbablyCloudflareBlock =
+          Boolean(environment.turnstileSiteKey) &&
+          isPlatformBrowser(platformId) &&
+          (error.status === 403 || error.status === 503 || (error.status === 0 && isInternal));
+
+        if (isProbablyCloudflareBlock) {
+          if (cfService.hasChallengePassedSince(challengePassVersion)) {
+            return handleWithRetry(request);
+          }
+
+          cfService.notifyBlocked();
+
+          // Pause request until Turnstile emits, then retry with cf_clearance cookie
+          return cfService.challengePassed$.pipe(
+            take(1),
+            switchMap(() => handleWithRetry(request)),
+          );
         }
 
-        cfService.notifyBlocked();
+        return throwError(() => error);
+      }),
+    );
+  };
 
-        // Pause request until Turnstile emits, then retry with cf_clearance cookie
-        return cfService.challengePassed$.pipe(
-          take(1),
-          switchMap(() => next(req)),
-        );
-      }
-
-      return throwError(() => error);
-    }),
-  );
+  return handleWithRetry(req);
 };
 
 export const appConfig: ApplicationConfig = {

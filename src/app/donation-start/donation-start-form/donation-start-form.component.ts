@@ -166,6 +166,8 @@ export class DonationStartFormComponent implements OnDestroy, OnInit, AfterViewI
    */
   @Input() donationChangeCallBack: (donation: Donation | undefined) => void = () => {};
 
+  @Input() donorChangeCallBack: (donor: Person | undefined) => void = () => {};
+
   donation?: Donation;
 
   /**
@@ -341,6 +343,7 @@ export class DonationStartFormComponent implements OnDestroy, OnInit, AfterViewI
     this.cfService.challengePassed$.pipe(takeUntilDestroyed()).subscribe(() => {
       if (this.donationCreateError && !this.donor?.id) {
         this.donationCreateError = false;
+        this.creatingDonation = false;
         this.createDonationAndMaybePerson();
       }
     });
@@ -681,6 +684,7 @@ export class DonationStartFormComponent implements OnDestroy, OnInit, AfterViewI
 
   reset = () => {
     this.donor = undefined;
+    this.donorChangeCallBack(undefined);
     this.creditPenceToUse = 0;
     this.stripePaymentMethodReady = false;
     this.paymentReadinessTracker = new PaymentReadinessTracker(this.paymentGroup);
@@ -839,6 +843,7 @@ export class DonationStartFormComponent implements OnDestroy, OnInit, AfterViewI
     this.identityService.update(person).subscribe({
       next: (person) => {
         this.donor = person;
+        this.donorChangeCallBack(person);
       },
       error: (error: HttpErrorResponse) => {
         // For now we probably don't really need to inform donors if we didn't patch their Person data, and just won't ask them to
@@ -1986,6 +1991,7 @@ export class DonationStartFormComponent implements OnDestroy, OnInit, AfterViewI
           // would like to move the line below inside `identityService.create` but that caused test errors when I tried
           this.identityService.saveJWT(person.id as string, person.completion_jwt as string);
           this.donor = person;
+          this.donorChangeCallBack(person);
           donation.pspCustomerId = person.stripe_customer_id;
           this.createDonation(donation);
         },
@@ -2911,6 +2917,7 @@ export class DonationStartFormComponent implements OnDestroy, OnInit, AfterViewI
 
   public loadPerson(person: Person, jwt: string) {
     this.donor = person; // Should mean donations are attached to the Stripe Customer.
+    this.donorChangeCallBack(person);
 
     // Only tokens for Identity users with a password have enough access to load payment methods, use credit
     // balances and access personal data beyond the anonymous new Customer basics.
