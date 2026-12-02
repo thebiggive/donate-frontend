@@ -204,4 +204,46 @@ describe('cloudflareInterceptor', () => {
 
     jasmineExpect(receivedBody).toEqual({ campaigns: ['success'] });
   });
+
+  it('stops retrying and throws error when retry limit is exceeded', () => {
+    configure('browser');
+    let receivedStatus: number | undefined;
+
+    TestBed.inject(HttpClient)
+      .get(apiUrl)
+      .subscribe({
+        next: () => {},
+        error: (err) => {
+          receivedStatus = err.status;
+        },
+      });
+
+    // Initial request blocked
+    httpTestingController.expectOne(apiUrl).flush('blocked 1', {
+      status: 403,
+      statusText: 'Forbidden',
+    });
+    jasmineExpect(cloudflareService.isBlocked()).toBeTrue();
+
+    // Retry 1
+    cloudflareService.notifyPassed();
+    const retry1 = httpTestingController.expectOne(apiUrl);
+    retry1.flush('blocked 2', {
+      status: 403,
+      statusText: 'Forbidden',
+    });
+    jasmineExpect(cloudflareService.isBlocked()).toBeTrue();
+
+    // Retry 2
+    cloudflareService.notifyPassed();
+    const retry2 = httpTestingController.expectOne(apiUrl);
+    retry2.flush('blocked 3', {
+      status: 403,
+      statusText: 'Forbidden',
+    });
+
+    // Should not retry further and instead pass error to subscriber
+    httpTestingController.expectNone(apiUrl);
+    jasmineExpect(receivedStatus).toBe(403);
+  });
 });

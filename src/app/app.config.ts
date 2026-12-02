@@ -69,20 +69,21 @@ export const cloudflareInterceptor: HttpInterceptorFn = (req, next) => {
     });
   }
 
-  const handleWithRetry = (request: typeof req): Observable<HttpEvent<unknown>> => {
+  const handleWithRetry = (request: typeof req, retriesLeft = 2): Observable<HttpEvent<unknown>> => {
     const challengePassVersion = cfService.getChallengePassVersion();
 
     return next(request).pipe(
       catchError((error: HttpErrorResponse) => {
         // Could in theory be a later 403 from the API, but showing an extra Turnstile is relatively harmless and that should be rare.
         const isProbablyCloudflareBlock =
+          retriesLeft > 0 &&
           Boolean(environment.turnstileSiteKey) &&
           isPlatformBrowser(platformId) &&
           (error.status === 403 || error.status === 503 || (error.status === 0 && isInternal));
 
         if (isProbablyCloudflareBlock) {
           if (cfService.hasChallengePassedSince(challengePassVersion)) {
-            return handleWithRetry(request);
+            return handleWithRetry(request, retriesLeft - 1);
           }
 
           cfService.notifyBlocked();
@@ -90,7 +91,7 @@ export const cloudflareInterceptor: HttpInterceptorFn = (req, next) => {
           // Pause request until Turnstile emits, then retry with cf_clearance cookie
           return cfService.challengePassed$.pipe(
             take(1),
-            switchMap(() => handleWithRetry(request)),
+            switchMap(() => handleWithRetry(request, retriesLeft - 1)),
           );
         }
 
