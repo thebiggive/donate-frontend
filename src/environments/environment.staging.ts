@@ -8,7 +8,8 @@ import { Environment } from './environment.interface';
 
 export const environment: Environment = {
   friendlyCaptchaSiteKey: 'FCMIOJ2ARSHLBGAJ',
-  turnstileSiteKey: null,
+  // Test key: always passes. https://developers.cloudflare.com/turnstile/troubleshooting/testing/#test-sitekeys
+  turnstileSiteKey: '1x00000000000000000000BB',
   environmentId: 'staging',
   production: false,
   productionLike: true,
