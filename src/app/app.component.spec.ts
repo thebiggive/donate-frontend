@@ -9,15 +9,14 @@ import { MatInputModule } from '@angular/material/input';
 import { MatListModule } from '@angular/material/list';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterModule } from '@angular/router';
-import { MatomoModule } from 'ngx-matomo-client';
-import { MatomoTestingModule } from 'ngx-matomo-client/testing';
 import { InMemoryStorageService } from 'ngx-webstorage-service';
 
 import { AppComponent } from './app.component';
 import { TBG_DONATE_STORAGE } from './donation.service';
 import { CloudflareService } from './cloudflare.service';
 import { Toast } from './toast.service';
-import { MatomoTracker } from 'ngx-matomo-client';
+import { MatomoModule, MatomoTracker } from 'ngx-matomo-client';
+import { MatomoTestingModule } from 'ngx-matomo-client/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 
 describe('AppComponent', () => {
@@ -62,6 +61,22 @@ describe('AppComponent', () => {
 
     cfService.notifyBlocked();
     expect(app.isWidgetVisible()).toBe(true);
+  });
+
+  it('shows a toast message when Cloudflare blocks a request', () => {
+    const toast = TestBed.inject(Toast);
+    spyOn(toast, 'showError');
+
+    TestBed.createComponent(AppComponent);
+    const cfService = TestBed.inject(CloudflareService);
+
+    cfService.notifyBlocked();
+    TestBed.flushEffects();
+
+    expect(toast.showError).toHaveBeenCalledWith(
+      'Security check required: please complete the verification in the bottom-right corner of your screen.',
+      { minDurationMs: 4_000, maxDurationMs: 10_000 },
+    );
   });
 
   it('handles Turnstile error with error code', () => {

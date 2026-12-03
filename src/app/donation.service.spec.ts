@@ -87,7 +87,7 @@ describe('DonationService', () => {
         },
       );
 
-      const mockPost = httpMock.expectOne(`${environment.matchbotApiPrefix}/donations?short-reservation`);
+      const mockPost = httpMock.expectOne(`${environment.matchbotApiPrefix}/donations`);
       expect(mockPost.request.method).toEqual('POST');
       expect(mockPost.cancelled).toBeFalsy();
       expect(mockPost.request.responseType).toEqual('json');
