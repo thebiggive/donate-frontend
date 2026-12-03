@@ -11,7 +11,8 @@
 
   &.is-blocked {
     box-shadow:
-      0 0 0 4px rgba(224, 0, 92, 0.4),
+      0 0 0 4px #b30510,
+      // CC red
       0 4px 16px rgba(0, 0, 0, 0.2);
     border-radius: 6px;
     animation: turnstile-pulse 1.8s infinite;
@@ -21,17 +22,20 @@
 @keyframes turnstile-pulse {
   0% {
     box-shadow:
-      0 0 0 0 rgba(224, 0, 92, 0.6),
-      0 4px 16px rgba(0, 0, 0, 0.2);
+      0 0 0 0 #b30510,
+      // CC red
+      0 8px 32px rgba(0, 0, 0, 0.2);
   }
   70% {
     box-shadow:
-      0 0 0 10px rgba(224, 0, 92, 0),
-      0 4px 16px rgba(0, 0, 0, 0.2);
+      0 0 0 10px #b30510,
+      // CC red
+      0 8px 16px rgba(0, 0, 0, 0.2);
   }
   100% {
     box-shadow:
-      0 0 0 0 rgba(224, 0, 92, 0),
+      0 0 0 0 #b30510,
+      // CC red
       0 4px 16px rgba(0, 0, 0, 0.2);
   }
 }
