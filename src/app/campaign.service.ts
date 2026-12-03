@@ -7,7 +7,7 @@ import { Campaign } from './campaign.model';
 import { CampaignStats, formatCampaignStats } from './campaign-stats.model';
 import { CampaignSummary, CampaignSummaryList } from './campaign-summary.model';
 import { environment } from '../environments/environment';
-import { SelectedType } from './search.service';
+import { SearchLocation, SelectedType } from './search.service';
 import { HighlightCard, SfApiHighlightCard, SFHighlightCardsToFEHighlightCards } from './highlight-cards/HighlightCard';
 import { map } from 'rxjs/operators';
 import { MetaCampaign } from './metaCampaign.model';
@@ -24,7 +24,7 @@ export class CampaignService {
   private apiPath = '/campaigns/services/apexrest/v1.0' as const;
 
   /** Location around which the donor wants to search for campaigns, as given by their device */
-  private geoLocationPosition?: GeolocationPosition;
+  private geoLocationPosition?: SearchLocation;
 
   /**
    * See also the less forgiving variant `campaignIsOpenLessForgiving`.
@@ -123,7 +123,7 @@ export class CampaignService {
       offset: number;
       campaignSlug?: string;
       fundSlug?: string;
-      geoLocationPosition?: GeolocationPosition;
+      geoLocationPosition?: SearchLocation;
     },
     // any predates having this linting rule on.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

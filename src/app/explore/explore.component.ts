@@ -32,7 +32,7 @@ import { CampaignService, SearchQuery } from '../campaign.service';
 import { CampaignGroupsService } from '../campaign-groups.service';
 import { CampaignSummary, CampaignSummaryList } from '../campaign-summary.model';
 import { PageMetaService } from '../page-meta.service';
-import { SearchService } from '../search.service';
+import { SearchLocation, SearchService } from '../search.service';
 import { HighlightCard } from '../highlight-cards/HighlightCard';
 import { Fund } from '../fund.model';
 import { NavigationService } from '../navigation.service';
@@ -130,6 +130,7 @@ export class ExploreComponent implements AfterViewChecked, OnDestroy, OnInit {
 
   public fund?: Fund;
   private readonly recentChildrenKey = `${environment.donateUriPrefix}/children/v5`; // Key is per-domain/env
+  private readonly geoLocationPositionKey = `${environment.donateUriPrefix}/geo-location/v1`;
   public filterError = false;
   private readonly recentChildrenMaxMinutes = 10; // Maximum time in mins we'll keep using saved child campaigns
 
@@ -142,7 +143,7 @@ export class ExploreComponent implements AfterViewChecked, OnDestroy, OnInit {
   private autoScrollTimer: number | undefined; // State update setTimeout reference, for client side scroll to previous position.
   private lastFailedCampaignSearch?: { query: SearchQuery; clearExisting: boolean };
   protected fetchingLocation = false;
-  protected location: GeolocationPosition | undefined;
+  protected location: SearchLocation | undefined;
   protected toaster = inject(Toast);
 
   /** country code of client, based on header from cloudfront */
@@ -434,7 +435,7 @@ export class ExploreComponent implements AfterViewChecked, OnDestroy, OnInit {
           // Save children so we can go 'back' here in the browser and maintain scroll position.
           // Only an exact query match should reinstate the same child campaigns on load.
           const recentChildrenData = {
-            query: this.normaliseQueryForRecentChildrenComparison(query),
+            query: this.normaliseQueryForRecentChildrenComparison(query, this.location),
             offset: this.offset,
             children: this.individualCampaigns,
             highlightAreas: this.highlightAreas,
@@ -464,6 +465,7 @@ export class ExploreComponent implements AfterViewChecked, OnDestroy, OnInit {
           );
 
           this.location = undefined;
+          this.clearSavedGeoLocationPosition();
           this.searchService.reset(this.defaultSort, false);
           this.loadQueryParamsAndRun();
         }
@@ -496,9 +498,15 @@ export class ExploreComponent implements AfterViewChecked, OnDestroy, OnInit {
     this.doCampaignSearch(lastFailedSearch.query, lastFailedSearch.clearExisting);
   }
 
-  private normaliseQueryForRecentChildrenComparison(query: SearchQuery): string {
-    const queryCopy = { ...query };
+  private normaliseQueryForRecentChildrenComparison(query: SearchQuery, location: SearchLocation | undefined): string {
+    const queryCopy: Record<string, unknown> = { ...query };
     delete queryCopy.offset;
+    if (location) {
+      queryCopy.geoLocationPosition = {
+        latitude: location.coords.latitude,
+        longitude: location.coords.longitude,
+      };
+    }
 
     return JSON.stringify(queryCopy); // We don't want to get into object key / true equality comparisons, so just JSON it.
   }
@@ -528,7 +536,7 @@ export class ExploreComponent implements AfterViewChecked, OnDestroy, OnInit {
     if (
       recentChildrenData &&
       recentChildrenData.time > Date.now() - 60000 * this.recentChildrenMaxMinutes &&
-      recentChildrenData.query === this.normaliseQueryForRecentChildrenComparison(query as SearchQuery)
+      recentChildrenData.query === this.normaliseQueryForRecentChildrenComparison(query as SearchQuery, this.location)
     ) {
       this.individualCampaigns = recentChildrenData.children;
       // We need to separately reinstate the offset, while excluding it from the normalised query params
@@ -560,6 +568,27 @@ export class ExploreComponent implements AfterViewChecked, OnDestroy, OnInit {
   private loadQueryParamsAndRun() {
     this.routeParamSubscription = this.route.queryParams.subscribe((params) => {
       this.searchService.loadQueryParams(params, this.defaultSort);
+      if (this.searchService.hasGeoLocationSet()) {
+        const inMemoryPosition = this.searchService.geoLocationPosition;
+        this.location = this.isValidGeoLocationPosition(inMemoryPosition)
+          ? inMemoryPosition
+          : this.getGeoLocationPositionFromSession();
+        this.searchService.geoLocationPosition = this.location;
+
+        if (!this.location) {
+          // A copied/stale Near me URL may not have session data. Do not run or restore a location search without coordinates.
+          const queryParamsWithoutLocation = { ...params };
+          delete queryParamsWithoutLocation['filterByLatLong'];
+          delete queryParamsWithoutLocation['r'];
+          if (queryParamsWithoutLocation['sortField'] === 'location') {
+            delete queryParamsWithoutLocation['sortField'];
+          }
+          this.searchService.loadQueryParams(queryParamsWithoutLocation, this.defaultSort);
+          this.setQueryParams();
+        }
+      } else {
+        this.location = undefined;
+      }
       this.run();
     });
 
@@ -720,6 +749,13 @@ export class ExploreComponent implements AfterViewChecked, OnDestroy, OnInit {
       (position: GeolocationPosition) => {
         this.fetchingLocation = false;
         this.location = position;
+        this.searchService.geoLocationPosition = position;
+        if (isPlatformBrowser(this.platformId)) {
+          this.sessionStorage.set(this.geoLocationPositionKey, {
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+          });
+        }
         this.searchService.selected['country'] = 'United Kingdom'; // we only support GeoLocations in UK
         this.searchService.sort('location');
         const roundedLat = position.coords.latitude.toFixed(2);
@@ -761,9 +797,68 @@ export class ExploreComponent implements AfterViewChecked, OnDestroy, OnInit {
   protected clearGeoLocation() {
     this.matomoTracker.trackEvent('search', 'clear_geolocation');
     this.location = undefined;
+    this.clearSavedGeoLocationPosition();
     delete this.searchService.selected['filterByLatLong'];
     this.searchService.selected['country'] = '';
     this.searchService.selected['ukRegion'] = '';
     this.searchService.sort(this.defaultSort);
+  }
+
+  private getGeoLocationPositionFromSession(): SearchLocation | undefined {
+    if (!isPlatformBrowser(this.platformId)) {
+      return undefined;
+    }
+
+    const savedLocation = this.sessionStorage.get(this.geoLocationPositionKey) as
+      | { latitude?: unknown; longitude?: unknown }
+      | null
+      | undefined;
+    if (savedLocation === undefined) {
+      return undefined;
+    }
+
+    if (savedLocation === null || typeof savedLocation !== 'object') {
+      this.sessionStorage.remove(this.geoLocationPositionKey);
+      return undefined;
+    }
+
+    const position = {
+      coords: {
+        latitude: savedLocation.latitude as number,
+        longitude: savedLocation.longitude as number,
+      },
+    };
+
+    if (this.isValidGeoLocationPosition(position)) {
+      return position;
+    }
+
+    this.sessionStorage.remove(this.geoLocationPositionKey);
+    return undefined;
+  }
+
+  private isValidGeoLocationPosition(position: unknown): position is SearchLocation {
+    if (typeof position !== 'object' || position === null || !('coords' in position)) {
+      return false;
+    }
+
+    const coords = (position as SearchLocation).coords;
+    return (
+      typeof coords?.latitude === 'number' &&
+      Number.isFinite(coords.latitude) &&
+      coords.latitude >= -90 &&
+      coords.latitude <= 90 &&
+      typeof coords.longitude === 'number' &&
+      Number.isFinite(coords.longitude) &&
+      coords.longitude >= -180 &&
+      coords.longitude <= 180
+    );
+  }
+
+  private clearSavedGeoLocationPosition() {
+    this.searchService.geoLocationPosition = undefined;
+    if (isPlatformBrowser(this.platformId)) {
+      this.sessionStorage.remove(this.geoLocationPositionKey);
+    }
   }
 }

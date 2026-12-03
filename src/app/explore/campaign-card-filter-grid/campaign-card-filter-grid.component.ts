@@ -28,6 +28,7 @@ import { Feature, GeoJsonProperties, Geometry } from 'geojson';
 import { getPoleOfInaccessibility } from '../../polylabel';
 import { CampaignSummaryGridComponent } from '../campaign-summary-grid/campaign-summary-grid.component';
 import { CampaignSummary, CampaignSummaryList, UKRegion } from '../../campaign-summary.model';
+import { SearchLocation } from '../../search.service';
 import { getHighlightedFeatures } from '../../regions';
 import { HttpClient } from '@angular/common/http';
 import { MatomoTracker } from 'ngx-matomo-client';
@@ -125,28 +126,28 @@ export class CampaignCardFilterGridComponent implements OnDestroy, OnChanges, Af
   /**
    * Selected location around which donor is looking for campaigns
    */
-  @Input({ required: true }) set location(value: GeolocationPosition | undefined) {
+  @Input({ required: true }) set location(value: SearchLocation | undefined) {
     this._location = value;
     this.hasGeoLocation.set(!!value || !!this._geoLocation || this.searchService.hasGeoLocationSet());
   }
-  get location(): GeolocationPosition | undefined {
+  get location(): SearchLocation | undefined {
     return this._location;
   }
-  private _location: GeolocationPosition | undefined;
+  private _location: SearchLocation | undefined;
 
   /**
    * Indicates that the component is currently fetching the browser location
    */
   @Input({ required: true }) fetchingLocation!: boolean;
 
-  @Input() set geoLocation(value: GeolocationPosition | undefined) {
+  @Input() set geoLocation(value: SearchLocation | undefined) {
     this._geoLocation = value;
     this.hasGeoLocation.set(!!value || !!this._location || this.searchService.hasGeoLocationSet());
   }
-  get geoLocation(): GeolocationPosition | undefined {
+  get geoLocation(): SearchLocation | undefined {
     return this._geoLocation;
   }
-  private _geoLocation: GeolocationPosition | undefined;
+  private _geoLocation: SearchLocation | undefined;
 
   @Input() highlightAreas: Array<Feature<Geometry, GeoJsonProperties>> | undefined;
 
