@@ -18,6 +18,9 @@
           </div>
           <biggive-button (doButtonClick)="handleSearchButtonPressed()" label="Search" full-width="true" />
         </div>
+        @if (searchError) {
+          <p class="error" aria-live="assertive">{{ searchError }}</p>
+        }
       </div>
       <div class="sort-filter-wrap">
         <div class="filter-wrap">

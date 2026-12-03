@@ -16,6 +16,8 @@ import { InMemoryStorageService } from 'ngx-webstorage-service';
 import { AppComponent } from './app.component';
 import { TBG_DONATE_STORAGE } from './donation.service';
 import { CloudflareService } from './cloudflare.service';
+import { Toast } from './toast.service';
+import { MatomoTracker } from 'ngx-matomo-client';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 
 describe('AppComponent', () => {
@@ -60,5 +62,45 @@ describe('AppComponent', () => {
 
     cfService.notifyBlocked();
     expect(app.isWidgetVisible()).toBe(true);
+  });
+
+  it('handles Turnstile error with error code', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    const app = fixture.debugElement.componentInstance;
+    const toast = TestBed.inject(Toast);
+    const matomoTracker = TestBed.inject(MatomoTracker);
+
+    spyOn(toast, 'showError');
+    spyOn(matomoTracker, 'trackEvent');
+    spyOn(console, 'error');
+
+    app.onTurnstileError('300030');
+
+    expect(console.error).toHaveBeenCalledWith('Turnstile challenge error:', '300030');
+    expect(app.isWidgetVisible()).toBe(true);
+    expect(matomoTracker.trackEvent).toHaveBeenCalledWith('turnstile_error', 'challenge_failed', 'Error code: 300030');
+    expect(toast.showError).toHaveBeenCalledWith(
+      'Security challenge failed (300030). Please reload the page or try another browser.',
+    );
+  });
+
+  it('handles Turnstile error without error code', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    const app = fixture.debugElement.componentInstance;
+    const toast = TestBed.inject(Toast);
+    const matomoTracker = TestBed.inject(MatomoTracker);
+
+    spyOn(toast, 'showError');
+    spyOn(matomoTracker, 'trackEvent');
+    spyOn(console, 'error');
+
+    app.onTurnstileError();
+
+    expect(console.error).toHaveBeenCalledWith('Turnstile challenge error:', undefined);
+    expect(app.isWidgetVisible()).toBe(true);
+    expect(matomoTracker.trackEvent).toHaveBeenCalledWith('turnstile_error', 'challenge_failed', 'unknown');
+    expect(toast.showError).toHaveBeenCalledWith(
+      'Security challenge failed. Please reload the page or try another browser.',
+    );
   });
 });

@@ -8,7 +8,10 @@ import { Environment } from './environment.interface';
 
 export const environment: Environment = {
   friendlyCaptchaSiteKey: 'FCMIOJ2ARSHLBGAJ',
-  turnstileSiteKey: null,
+  // Test key: forces interactive challenge. https://developers.cloudflare.com/turnstile/troubleshooting/testing/#test-sitekeys
+  // But doesn't tell us very much about Cloudflare end to end because outside of Production a lack of clearance doesn't
+  // actually block any API requests.
+  turnstileSiteKey: '3x00000000000000000000FF',
   environmentId: 'development',
   production: false,
   productionLike: false,

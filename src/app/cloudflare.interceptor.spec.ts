@@ -155,4 +155,95 @@ describe('cloudflareInterceptor', () => {
 
     jasmineExpect(receivedBody).toEqual({ campaigns: [] });
   });
+
+  it('safely handles relative request URLs without throwing', () => {
+    configure('browser');
+    let receivedBody: unknown;
+
+    TestBed.inject(HttpClient)
+      .get('/assets/map/counties.geojson')
+      .subscribe((body) => {
+        receivedBody = body;
+      });
+
+    const request = httpTestingController.expectOne('/assets/map/counties.geojson');
+    request.flush({ type: 'FeatureCollection', features: [] });
+
+    jasmineExpect(receivedBody).toEqual({ type: 'FeatureCollection', features: [] });
+  });
+
+  it('handles repeated Cloudflare challenges on retried requests', () => {
+    configure('browser');
+    let receivedBody: unknown;
+
+    TestBed.inject(HttpClient)
+      .get(apiUrl)
+      .subscribe((body) => {
+        receivedBody = body;
+      });
+
+    httpTestingController.expectOne(apiUrl).flush('blocked 1', {
+      status: 403,
+      statusText: 'Forbidden',
+    });
+    jasmineExpect(cloudflareService.isBlocked()).toBeTrue();
+
+    cloudflareService.notifyPassed();
+
+    const retry1 = httpTestingController.expectOne(apiUrl);
+    retry1.flush('blocked 2', {
+      status: 403,
+      statusText: 'Forbidden',
+    });
+    jasmineExpect(cloudflareService.isBlocked()).toBeTrue();
+
+    cloudflareService.notifyPassed();
+
+    const retry2 = httpTestingController.expectOne(apiUrl);
+    retry2.flush({ campaigns: ['success'] });
+
+    jasmineExpect(receivedBody).toEqual({ campaigns: ['success'] });
+  });
+
+  it('stops retrying and throws error when retry limit is exceeded', () => {
+    configure('browser');
+    let receivedStatus: number | undefined;
+
+    TestBed.inject(HttpClient)
+      .get(apiUrl)
+      .subscribe({
+        next: () => {},
+        error: (err) => {
+          receivedStatus = err.status;
+        },
+      });
+
+    // Initial request blocked
+    httpTestingController.expectOne(apiUrl).flush('blocked 1', {
+      status: 403,
+      statusText: 'Forbidden',
+    });
+    jasmineExpect(cloudflareService.isBlocked()).toBeTrue();
+
+    // Retry 1
+    cloudflareService.notifyPassed();
+    const retry1 = httpTestingController.expectOne(apiUrl);
+    retry1.flush('blocked 2', {
+      status: 403,
+      statusText: 'Forbidden',
+    });
+    jasmineExpect(cloudflareService.isBlocked()).toBeTrue();
+
+    // Retry 2
+    cloudflareService.notifyPassed();
+    const retry2 = httpTestingController.expectOne(apiUrl);
+    retry2.flush('blocked 3', {
+      status: 403,
+      statusText: 'Forbidden',
+    });
+
+    // Should not retry further and instead pass error to subscriber
+    httpTestingController.expectNone(apiUrl);
+    jasmineExpect(receivedStatus).toBe(403);
+  });
 });
