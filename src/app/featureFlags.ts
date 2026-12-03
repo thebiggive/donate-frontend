@@ -27,14 +27,14 @@ const flagsForEnvironment: (environmentId: EnvironmentID) => flags = (environmen
     case 'staging':
       return {
         enableOrgAccount: true,
-        enableSearchByLocation: true,
+        enableSearchByLocation: false,
         enableMapViewInExplore: true,
         bypassFriendlyCaptcha: false,
       };
     case 'production':
       return {
         enableOrgAccount: true,
-        enableSearchByLocation: true,
+        enableSearchByLocation: false,
         enableMapViewInExplore: true,
         bypassFriendlyCaptcha: false,
       };
