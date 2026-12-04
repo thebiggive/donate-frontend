@@ -2008,7 +2008,8 @@ export class DonationStartFormComponent implements OnDestroy, OnInit, AfterViewI
           this.donationCreateError = true;
           if (environment.environmentId === 'regression' || flags.bypassFriendlyCaptcha) {
             this.idCaptchaCode = 'dummy-captcha-code';
-          } else {
+          } else if (error.status === 400) {
+            delete this.idCaptchaCode;
             this.friendlyCaptchaWidget?.reset();
           }
           this.showDonationCreateError('identity-create: ' + error.message);
