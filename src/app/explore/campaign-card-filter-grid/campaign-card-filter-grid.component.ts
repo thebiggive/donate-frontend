@@ -32,6 +32,7 @@ import { getHighlightedFeatures } from '../../regions';
 import { HttpClient } from '@angular/common/http';
 import { MatomoTracker } from 'ngx-matomo-client';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { Toast } from '../../toast.service';
 
 const sortOptionLabels = {
   relevance: 'Most relevant',
@@ -121,6 +122,7 @@ export class CampaignCardFilterGridComponent implements OnDestroy, OnChanges, Af
   @Input({ required: true }) locationOptions!: string[];
   protected searchService = inject(SearchService);
   protected flags = flags;
+  private searchError: string | undefined = undefined;
 
   /**
    * Selected location around which donor is looking for campaigns
@@ -272,6 +274,8 @@ export class CampaignCardFilterGridComponent implements OnDestroy, OnChanges, Af
   private map?: any;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private tileLayer?: any;
+
+  private toast = inject(Toast);
 
   /**
    * Sets bounds options which allow a modest space around the relevant area (either whole of UK, one of the major
@@ -438,6 +442,15 @@ export class CampaignCardFilterGridComponent implements OnDestroy, OnChanges, Af
 
   protected handleSearchButtonPressed = () => {
     this.matomoTracker.trackEvent('search', 'search_button_clicked', this.searchText || '');
+    if (this.searchText && this.searchText.trim().length < 3) {
+      // the backend search currently uses trigrams so would return no results for a one or two letter query.
+      this.searchError = 'Please use at least three letters in your search query';
+      this.toast.showError(this.searchError);
+      return;
+    } else {
+      delete this.searchError;
+    }
+
     this.unfocusTextInput();
     this.doSearchAndFilterUpdate.emit(this.getSearchAndFilterObject());
     this.hasSearchTerm.set(!!this.searchText && this.searchText.length > 0);
