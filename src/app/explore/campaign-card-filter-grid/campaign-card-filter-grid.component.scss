@@ -256,6 +256,10 @@ fa-icon {
       flex-grow: 1;
     }
   }
+
+  &.empty {
+    min-height: initial;
+  }
 }
 
 .grid-map-container-rule {
