@@ -1,5 +1,6 @@
 //@include spacers();
 @use "../../../abstract";
+@use "@angular/material" as mat;
 
 :host {
   display: content;
@@ -433,4 +434,9 @@ fa-icon {
   justify-content: center;
   padding: abstract.$spacer-2 0;
   width: 100%;
+}
+
+.error {
+  color: mat.m2-get-color-from-palette(abstract.$donate-warn);
+  margin: 1rem 0;
 }
