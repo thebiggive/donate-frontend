@@ -164,6 +164,7 @@ export class ExploreComponent implements AfterViewChecked, OnDestroy, OnInit {
 
   private http = inject(HttpClient);
   protected highlightAreas: Array<Feature<Geometry, GeoJsonProperties>> | undefined;
+  protected searchError: string | undefined;
 
   ngOnDestroy() {
     if (isPlatformBrowser(this.platformId) && this.tickerUpdateTimer) {
@@ -328,7 +329,14 @@ export class ExploreComponent implements AfterViewChecked, OnDestroy, OnInit {
     filterLocation: string | null;
     filterUKRegion?: string | null;
   }) {
-    this.searchService.doSearchAndFilterAndSort(event, this.defaultSort);
+    const result = this.searchService.doSearchAndFilterAndSort(event, this.defaultSort);
+
+    if (!result.ok) {
+      this.toaster.showError(result.userErrorMessage);
+      this.searchError = result.userErrorMessage;
+    } else {
+      delete this.searchError;
+    }
   }
 
   @HostListener('doCardGeneralClick', ['$event'])

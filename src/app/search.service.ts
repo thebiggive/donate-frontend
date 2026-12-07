@@ -64,7 +64,16 @@ export class SearchService {
       filterUKRegion?: string | null;
     },
     defaultSort: camelCaseSortOption,
-  ) {
+  ): SearchResult {
+    if (
+      customSearchEvent.searchText &&
+      customSearchEvent.searchText.trim().length < 3 &&
+      customSearchEvent.searchText.trim().length > 0
+    ) {
+      // the backend search currently uses trigrams so would return no results for a one or two letter query.
+      return { ok: false, userErrorMessage: 'Please use at least three letters in your search query' };
+    }
+
     this.nonDefaultsActive = true;
     const beneficiaryFromTheme = this.beneficiaryFromTheme(customSearchEvent.filterTheme);
     const categoryFromTheme = this.categoryFromTheme(customSearchEvent.filterTheme);
@@ -109,6 +118,8 @@ export class SearchService {
     }
 
     this.changed.emit(true);
+
+    return { ok: true };
   }
 
   private beneficiaryFromTheme(theme: string | undefined | null): string | undefined {
@@ -253,3 +264,5 @@ export class SearchService {
     return this.selected['filterByLatLong'] === 'true';
   }
 }
+
+export type SearchResult = { ok: true } | { ok: false; userErrorMessage: string };
