@@ -34,7 +34,7 @@ const flagsForEnvironment: (environmentId: EnvironmentID) => flags = (environmen
     case 'production':
       return {
         enableOrgAccount: true,
-        enableSearchByLocation: false, // temp while Find That Postcode is having issues.
+        enableSearchByLocation: true,
         enableMapViewInExplore: true,
         bypassFriendlyCaptcha: false,
       };
