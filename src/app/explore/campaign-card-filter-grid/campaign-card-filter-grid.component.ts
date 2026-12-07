@@ -122,7 +122,7 @@ export class CampaignCardFilterGridComponent implements OnDestroy, OnChanges, Af
   @Input({ required: true }) locationOptions!: string[];
   protected searchService = inject(SearchService);
   protected flags = flags;
-  private searchError: string | undefined = undefined;
+  @Input({ required: true }) searchError: string | undefined = undefined;
 
   /**
    * Selected location around which donor is looking for campaigns
@@ -442,15 +442,6 @@ export class CampaignCardFilterGridComponent implements OnDestroy, OnChanges, Af
 
   protected handleSearchButtonPressed = () => {
     this.matomoTracker.trackEvent('search', 'search_button_clicked', this.searchText || '');
-    if (this.searchText && this.searchText.trim().length < 3) {
-      // the backend search currently uses trigrams so would return no results for a one or two letter query.
-      this.searchError = 'Please use at least three letters in your search query';
-      this.toast.showError(this.searchError);
-      return;
-    } else {
-      delete this.searchError;
-    }
-
     this.unfocusTextInput();
     this.doSearchAndFilterUpdate.emit(this.getSearchAndFilterObject());
     this.hasSearchTerm.set(!!this.searchText && this.searchText.length > 0);
