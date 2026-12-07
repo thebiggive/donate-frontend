@@ -65,7 +65,11 @@ export class SearchService {
     },
     defaultSort: camelCaseSortOption,
   ): SearchResult {
-    if (customSearchEvent.searchText && customSearchEvent.searchText.trim().length < 3) {
+    if (
+      customSearchEvent.searchText &&
+      customSearchEvent.searchText.trim().length < 3 &&
+      customSearchEvent.searchText.trim().length > 0
+    ) {
       // the backend search currently uses trigrams so would return no results for a one or two letter query.
       return { ok: false, userErrorMessage: 'Please use at least three letters in your search query' };
     }
