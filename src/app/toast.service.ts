@@ -27,6 +27,7 @@ export class Toast {
     this.snackBar.open(message, undefined, {
       duration: duration,
       panelClass: 'error-bar',
+      verticalPosition: 'top',
     });
   }
 
