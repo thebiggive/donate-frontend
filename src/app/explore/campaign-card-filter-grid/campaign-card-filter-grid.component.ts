@@ -454,12 +454,12 @@ export class CampaignCardFilterGridComponent implements OnDestroy, OnChanges, Af
   protected handleNearMeButtonPressed = () => {
     this.matomoTracker.trackEvent('search', 'geo_chosen', 'Near me button clicked');
 
-    // The initial Near Me search doesn't use the search text.
-    // We may want to support setting other filters/query first and then pressing near me in future but
-    // for now just clear them to avoid misleading people into thinking we'll take them it into account.
+    // The initial Near Me search doesn't set new search text.
     // If we did support that we would also want to validate that the query has at least three letters at
-    // this point, as doSearchAndFilterAndSort does.
-    this.hasSearchTerm.set(false);
+    // this point, as doSearchAndFilterAndSort does. For now just revert back to the existing selected search term,
+    // which may be blank.
+    this.searchText = this.searchService.selected.term || null;
+    this.hasSearchTerm.set(!!this.searchText);
 
     this.unfocusTextInput();
     this.doGetGeoLocationFromBrowser.emit();
