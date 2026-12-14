@@ -404,8 +404,9 @@ export class RegisterComponent implements OnInit, OnDestroy, AfterViewInit {
       return;
     }
 
+    let loggedIn: boolean;
     try {
-      await this.identityService.setFirstPasswordWithToken(password!, this.emailVerificationToken!);
+      loggedIn = await this.identityService.setFirstPasswordWithToken(password!, this.emailVerificationToken!);
       /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
     } catch (error: any) {
       this.extractErrorMessage(error);
@@ -413,10 +414,14 @@ export class RegisterComponent implements OnInit, OnDestroy, AfterViewInit {
       return;
     }
 
-    const state: LoginNavigationState = { newAccountRegistration: true };
-    await this.router.navigateByUrl('/login' + '?r=' + encodeURIComponent(this.redirectPath), {
-      state: state,
-    });
+    if (loggedIn) {
+      await this.router.navigateByUrl(this.redirectPath);
+    } else {
+      const state: LoginNavigationState = { newAccountRegistration: true };
+      await this.router.navigateByUrl('/login' + '?r=' + encodeURIComponent(this.redirectPath), {
+        state: state,
+      });
+    }
     this.processing = false;
   }
 

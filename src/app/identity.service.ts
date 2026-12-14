@@ -348,17 +348,24 @@ export class IdentityService {
   async setFirstPasswordWithToken(
     password: string,
     { person_uuid, secretNumber }: EmailVerificationToken,
-  ): Promise<object> {
+  ): Promise<boolean> {
     // @todo add an Identity route with UUID included & then switch Donate's used route over
     const uri = `${environment.identityApiPrefix}/people/setFirstPassword`;
 
-    return firstValueFrom(
-      this.http.post(uri, {
+    const response = await firstValueFrom(
+      this.http.post<{ id?: string; jwt?: string }>(uri, {
         personUuid: person_uuid,
         secret: secretNumber,
         password: password,
       }),
     );
+
+    this.logout();
+    if (response.id && response.jwt) {
+      this.saveJWT(response.id, response.jwt);
+    }
+
+    return this.probablyHaveLoggedInPerson();
   }
 
   async checkNewAccountEmailVerificationTokenValid({
