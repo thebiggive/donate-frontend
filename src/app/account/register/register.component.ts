@@ -234,13 +234,16 @@ export class RegisterComponent implements OnInit, OnDestroy, AfterViewInit {
         secretNumber: this.verificationCodeSupplied,
       })
       .subscribe({
-        next: async () => {
-          // We can't re-use a captcha code twice, so auto-login won't work right now. For now we just
-          // redirect to the login form
-          const state: LoginNavigationState = { newAccountRegistration: true };
-          await this.router.navigateByUrl('/login' + '?r=' + encodeURIComponent(this.redirectPath), {
-            state: state,
-          });
+        next: async (person) => {
+          const loggedIn = this.identityService.replaceSession(person.id, person.completion_jwt);
+          if (loggedIn) {
+            await this.router.navigateByUrl(this.redirectPath);
+          } else {
+            const state: LoginNavigationState = { newAccountRegistration: true };
+            await this.router.navigateByUrl('/login' + '?r=' + encodeURIComponent(this.redirectPath), {
+              state: state,
+            });
+          }
         },
         error: async (error) => {
           this.extractErrorMessage(error);

@@ -6,8 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ActivatedRoute, RouterModule } from '@angular/router';
-import { MatomoModule } from 'ngx-matomo-client';
-import { MatomoTestingModule } from 'ngx-matomo-client/testing';
+import { provideMatomoTesting } from 'ngx-matomo-client/testing';
 import { InMemoryStorageService } from 'ngx-webstorage-service';
 import { of } from 'rxjs';
 
@@ -44,7 +43,7 @@ describe('DonationThanksComponent', () => {
         { provide: TBG_DONATE_STORAGE, useExisting: InMemoryStorageService },
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: MatomoModule, useClass: MatomoTestingModule },
+        provideMatomoTesting(),
       ],
     });
   });

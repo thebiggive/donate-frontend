@@ -129,4 +129,33 @@ describe('IdentityService', () => {
     expect(cookies['stripe-session-secret']).toBe('');
     httpMock.verify();
   });
+
+  it('replaces an existing session with a JWT and clears the Stripe session cookie', () => {
+    const service = TestBed.inject(IdentityService);
+    const jwt = `header.${btoa(
+      JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600, sub: { complete: true } }),
+    )}.signature`;
+    cookies.SESSION = 'old ephemeral session';
+    cookies.IS_LOGGED_IN = 'true';
+    cookies['stripe-session-secret'] = 'old Stripe session';
+
+    expect(service.replaceSession('person-id', jwt)).toBeTrue();
+
+    expect(JSON.parse(cookies.SESSION!)).toEqual({ id: 'person-id', jwt });
+    expect(cookies.IS_LOGGED_IN).toBe('true');
+    expect(cookies['stripe-session-secret']).toBe('');
+  });
+
+  it('replaces an existing session with no JWT by logging out', () => {
+    const service = TestBed.inject(IdentityService);
+    cookies.SESSION = 'old ephemeral session';
+    cookies.IS_LOGGED_IN = 'true';
+    cookies['stripe-session-secret'] = 'old Stripe session';
+
+    expect(service.replaceSession()).toBeFalse();
+
+    expect(cookies.SESSION).toBe('');
+    expect(cookies.IS_LOGGED_IN).toBe('');
+    expect(cookies['stripe-session-secret']).toBe('');
+  });
 });

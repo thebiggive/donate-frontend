@@ -253,6 +253,15 @@ export class IdentityService {
     this.loginStatusChanged.emit(true);
   }
 
+  replaceSession(id?: string, jwt?: string): boolean {
+    this.logout();
+    if (id && jwt) {
+      this.saveJWT(id, jwt);
+    }
+
+    return this.probablyHaveLoggedInPerson();
+  }
+
   private domainSharedWithWordpress() {
     const hostname = new URL(environment.donateUriPrefix).hostname;
     const parts = hostname.split('.');
@@ -360,12 +369,7 @@ export class IdentityService {
       }),
     );
 
-    this.logout();
-    if (response.id && response.jwt) {
-      this.saveJWT(response.id, response.jwt);
-    }
-
-    return this.probablyHaveLoggedInPerson();
+    return this.replaceSession(response.id, response.jwt);
   }
 
   async checkNewAccountEmailVerificationTokenValid({
