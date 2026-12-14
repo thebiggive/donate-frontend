@@ -62,6 +62,7 @@
 
     <app-campaign-card-filter-grid
       [loading]="loading || fetchingLocation"
+      [searchError]="searchError"
       [searchText]="searchService.selected.term || null"
       [selectedFilterTheme]="searchService.selected['theme'] ? searchService.selected['theme'] : null"
       [selectedFilterLocation]="searchService.selected['country'] ? searchService.selected['country'] : null"

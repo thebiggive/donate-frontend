@@ -18,6 +18,9 @@
           </div>
           <biggive-button (doButtonClick)="handleSearchButtonPressed()" label="Search" full-width="true" />
         </div>
+        @if (searchError) {
+          <p class="error" aria-live="assertive">{{ searchError }}</p>
+        }
       </div>
       <div class="sort-filter-wrap">
         <div class="filter-wrap">
@@ -182,7 +185,11 @@ skipping these rules. -->
     </div>
     <div style="clear: both; margin-bottom: 20px"></div>
     <div class="grid-map-container-rule"></div>
-    <section class="grid-map-container" aria-label="Campaign results">
+    <section
+      class="grid-map-container"
+      aria-label="Campaign results"
+      [class.empty]="!loading() && individualCampaigns().length === 0"
+    >
       <h3 class="visually-hidden">Campaign Results</h3>
       <div class="campaign-grid">
         @if (loading()) {

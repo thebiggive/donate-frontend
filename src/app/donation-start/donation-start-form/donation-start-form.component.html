@@ -202,15 +202,17 @@
                   >
                   if this message persists.
                 </p>
-                <button
-                  type="button"
-                  class="continue b-w-100 b-rt-0"
-                  mat-raised-button
-                  color="primary"
-                  (click)="retryDonationCreate()"
-                >
-                  Retry
-                </button>
+                @if (idCaptchaCode || donor) {
+                  <button
+                    type="button"
+                    class="continue b-w-100 b-rt-0"
+                    mat-raised-button
+                    color="primary"
+                    (click)="retryDonationCreate()"
+                  >
+                    Retry
+                  </button>
+                }
               }
             } @else {
               <button type="button" class="continue" mat-raised-button color="primary" (click)="next()">

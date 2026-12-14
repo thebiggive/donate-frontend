@@ -33,6 +33,7 @@ import { getHighlightedFeatures } from '../../regions';
 import { HttpClient } from '@angular/common/http';
 import { MatomoTracker } from 'ngx-matomo-client';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { Toast } from '../../toast.service';
 
 const sortOptionLabels = {
   relevance: 'Most relevant',
@@ -122,6 +123,7 @@ export class CampaignCardFilterGridComponent implements OnDestroy, OnChanges, Af
   @Input({ required: true }) locationOptions!: string[];
   protected searchService = inject(SearchService);
   protected flags = flags;
+  @Input({ required: true }) searchError: string | undefined = undefined;
 
   /**
    * Selected location around which donor is looking for campaigns
@@ -273,6 +275,8 @@ export class CampaignCardFilterGridComponent implements OnDestroy, OnChanges, Af
   private map?: any;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private tileLayer?: any;
+
+  private toast = inject(Toast);
 
   /**
    * Sets bounds options which allow a modest space around the relevant area (either whole of UK, one of the major
@@ -450,6 +454,14 @@ export class CampaignCardFilterGridComponent implements OnDestroy, OnChanges, Af
 
   protected handleNearMeButtonPressed = () => {
     this.matomoTracker.trackEvent('search', 'geo_chosen', 'Near me button clicked');
+
+    // The initial Near Me search doesn't set new search text.
+    // If we did support that we would also want to validate that the query has at least three letters at
+    // this point, as doSearchAndFilterAndSort does. For now just revert back to the existing selected search term,
+    // which may be blank.
+    this.searchText = this.searchService.selected.term || null;
+    this.hasSearchTerm.set(!!this.searchText);
+
     this.unfocusTextInput();
     this.doGetGeoLocationFromBrowser.emit();
   };

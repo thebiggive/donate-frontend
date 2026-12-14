@@ -246,4 +246,33 @@ describe('cloudflareInterceptor', () => {
     httpTestingController.expectNone(apiUrl);
     jasmineExpect(receivedStatus).toBe(403);
   });
+
+  it('times out and throws error if Turnstile is not passed within 30 seconds', () => {
+    jasmine.clock().install();
+    try {
+      configure('browser');
+      let receivedStatus: number | undefined;
+
+      TestBed.inject(HttpClient)
+        .get(apiUrl)
+        .subscribe({
+          next: () => {},
+          error: (err) => {
+            receivedStatus = err.status;
+          },
+        });
+
+      httpTestingController.expectOne(apiUrl).flush('blocked', {
+        status: 403,
+        statusText: 'Forbidden',
+      });
+      jasmineExpect(cloudflareService.isBlocked()).toBeTrue();
+
+      jasmine.clock().tick(30_000);
+
+      jasmineExpect(receivedStatus).toBe(403);
+    } finally {
+      jasmine.clock().uninstall();
+    }
+  });
 });

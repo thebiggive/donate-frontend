@@ -7,6 +7,7 @@ import {
   OnInit,
   PLATFORM_ID,
   computed,
+  effect,
   signal,
   ViewChild,
   WritableSignal,
@@ -150,6 +151,15 @@ export class AppComponent implements AfterViewInit, OnDestroy, OnInit {
       .pipe(map(this.convertCookiePreferencesForDisplay));
 
     navigationService.setPossibleRedirectSignal(this.someCampaignHasHomePageRedirect);
+
+    effect(() => {
+      if (this.cfService.isBlocked()) {
+        this.toast.showError(
+          'Security check required: please complete the verification in the bottom-right corner of your screen.',
+          { minDurationMs: 4_000, maxDurationMs: 10_000 },
+        );
+      }
+    });
 
     // https://www.amadousall.com/angular-routing-how-to-display-a-loading-indicator-when-navigating-between-routes/
     this.router.events.subscribe((event: RouterEvent) => {

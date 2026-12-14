@@ -21,7 +21,7 @@ import { defineCustomElements } from '@biggive/components/loader';
 import { setAssetPath } from '@biggive/components/dist/components';
 import { provideMatomo, withRouteData, withRouter } from 'ngx-matomo-client';
 import { LOCAL_STORAGE } from 'ngx-webstorage-service';
-import { Observable, catchError, switchMap, take, throwError } from 'rxjs';
+import { Observable, catchError, switchMap, take, throwError, timeout } from 'rxjs';
 import { register as registerSwiper } from 'swiper/element/bundle';
 
 import { routes } from './app.routes';
@@ -88,9 +88,14 @@ export const cloudflareInterceptor: HttpInterceptorFn = (req, next) => {
 
           cfService.notifyBlocked();
 
-          // Pause request until Turnstile emits, then retry with cf_clearance cookie
+          // Pause request until Turnstile emits, then retry with cf_clearance cookie.
+          // Timeout after 30 seconds if the user leaves Turnstile uncompleted or navigation is blocked.
           return cfService.challengePassed$.pipe(
             take(1),
+            timeout({
+              each: 30_000,
+              with: () => throwError(() => error),
+            }),
             switchMap(() => handleWithRetry(request, retriesLeft - 1)),
           );
         }
