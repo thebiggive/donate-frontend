@@ -1,6 +1,7 @@
 # Ensure updates are mirrored in `.circleci/config.yml`.
+# `node` version here should match the tags of `cimg/node` with `-browsers` suffix used for static builds.
 # Always specify a 3-part version, even if it's x.x.0.
-FROM node:24.22.2
+FROM node:24.24.0
 RUN node --version
 
 WORKDIR /usr/src/app
