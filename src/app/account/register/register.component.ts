@@ -234,13 +234,16 @@ export class RegisterComponent implements OnInit, OnDestroy, AfterViewInit {
         secretNumber: this.verificationCodeSupplied,
       })
       .subscribe({
-        next: async () => {
-          // We can't re-use a captcha code twice, so auto-login won't work right now. For now we just
-          // redirect to the login form
-          const state: LoginNavigationState = { newAccountRegistration: true };
-          await this.router.navigateByUrl('/login' + '?r=' + encodeURIComponent(this.redirectPath), {
-            state: state,
-          });
+        next: async (person) => {
+          const loggedIn = this.identityService.replaceSession(person.id, person.completion_jwt);
+          if (loggedIn) {
+            await this.router.navigateByUrl(this.redirectPath);
+          } else {
+            const state: LoginNavigationState = { newAccountRegistration: true };
+            await this.router.navigateByUrl('/login' + '?r=' + encodeURIComponent(this.redirectPath), {
+              state: state,
+            });
+          }
         },
         error: async (error) => {
           this.extractErrorMessage(error);
@@ -404,8 +407,9 @@ export class RegisterComponent implements OnInit, OnDestroy, AfterViewInit {
       return;
     }
 
+    let loggedIn: boolean;
     try {
-      await this.identityService.setFirstPasswordWithToken(password!, this.emailVerificationToken!);
+      loggedIn = await this.identityService.setFirstPasswordWithToken(password!, this.emailVerificationToken!);
       /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
     } catch (error: any) {
       this.extractErrorMessage(error);
@@ -413,10 +417,14 @@ export class RegisterComponent implements OnInit, OnDestroy, AfterViewInit {
       return;
     }
 
-    const state: LoginNavigationState = { newAccountRegistration: true };
-    await this.router.navigateByUrl('/login' + '?r=' + encodeURIComponent(this.redirectPath), {
-      state: state,
-    });
+    if (loggedIn) {
+      await this.router.navigateByUrl(this.redirectPath);
+    } else {
+      const state: LoginNavigationState = { newAccountRegistration: true };
+      await this.router.navigateByUrl('/login' + '?r=' + encodeURIComponent(this.redirectPath), {
+        state: state,
+      });
+    }
     this.processing = false;
   }
 
