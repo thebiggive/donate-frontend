@@ -2,7 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { inject, TestBed } from '@angular/core/testing';
 import { RouterModule } from '@angular/router';
-import { provideMatomoTesting } from 'ngx-matomo-client/testing';
+import { MatomoModule } from 'ngx-matomo-client';
+import { MatomoTestingModule } from 'ngx-matomo-client/testing';
 import { InMemoryStorageService } from 'ngx-webstorage-service';
 import { CookieService } from 'ngx-cookie-service';
 
@@ -40,7 +41,7 @@ describe('IdentityService', () => {
         InMemoryStorageService,
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideMatomoTesting(),
+        { provide: MatomoModule, useClass: MatomoTestingModule },
       ],
     });
   });
