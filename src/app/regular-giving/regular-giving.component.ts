@@ -363,7 +363,7 @@ export class RegularGivingComponent implements OnInit, AfterViewInit, OnDestroy 
         this.mandateForm.get('emailAddress')?.disable();
         this.mandateForm.get('password')?.disable();
         this.prepareFormForDonor();
-        this.toast.showSuccess('You are now logged in');
+        this.toast.showSuccess('You are now logged in', { minDurationMs: 5_000 });
       },
     });
   }

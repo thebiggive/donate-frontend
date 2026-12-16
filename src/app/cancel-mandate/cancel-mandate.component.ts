@@ -78,7 +78,9 @@ export class CancelMandateComponent implements OnInit, OnDestroy {
     this.processing = true;
     this.regularGivingService.cancel(mandate, { cancellationReason: this.reasonFormControl.value || '' }).subscribe({
       next: async () => {
-        this.toaster.showSuccess('Your regular donations to ' + mandate.charityName + ' will now stop');
+        this.toaster.showSuccess('Your regular donations to ' + mandate.charityName + ' will now stop', {
+          minDurationMs: 5_000,
+        });
         void this.router.navigateByUrl(`/my-account/regular-giving/${mandate.id}`);
       },
       error: (error: BackendError) => {
