@@ -395,7 +395,7 @@ export class RegisterComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   private async redirectToNextPage() {
-    this.toast.showSuccess('You are now registered as a donor');
+    this.toast.showSuccess('You are now registered as a donor', { minDurationMs: 5_000 });
     await this.router.navigateByUrl(this.redirectPath);
   }
 

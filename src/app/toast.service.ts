@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
 /**
@@ -10,9 +10,15 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 export class Toast {
   private snackBar = inject(MatSnackBar);
 
-  public showSuccess(message: string) {
+  private readonly defaultMinDurationMS = 2_000;
+  private readonly defaultMaxDurationMS = 7_000;
+
+  public showSuccess(
+    message: string,
+    { minDurationMs = this.defaultMinDurationMS, maxDurationMs = this.defaultMaxDurationMS } = {},
+  ) {
     this.snackBar.open(message, undefined, {
-      duration: this.getDuration(message, 2_000, 7_000),
+      duration: this.getDuration(message, minDurationMs, maxDurationMs),
       panelClass: 'success-bar',
       verticalPosition: 'top',
     });
@@ -22,7 +28,10 @@ export class Toast {
    * Displays an error message on screen as a "toast" popping up near the bottom of the screen. Longer messages
    * will display for a longer time.
    */
-  public showError(message: string, { minDurationMs = 2_000, maxDurationMs = 7_000 } = {}) {
+  public showError(
+    message: string,
+    { minDurationMs = this.defaultMinDurationMS, maxDurationMs = this.defaultMaxDurationMS } = {},
+  ) {
     const duration = this.getDuration(message, minDurationMs, maxDurationMs);
 
     this.snackBar.open(message, undefined, {

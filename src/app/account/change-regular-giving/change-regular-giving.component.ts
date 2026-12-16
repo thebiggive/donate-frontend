@@ -151,7 +151,7 @@ export class ChangeRegularGivingComponent implements OnInit {
 
     await this.regularGivingService.setRegularGivingPaymentMethod(newPaymentMethodId);
 
-    this.toaster.showSuccess('We have updated your payment method for regular giving');
+    this.toaster.showSuccess('We have updated your payment method for regular giving', { minDurationMs: 5_000 });
 
     await this.router.navigateByUrl('/my-account/payment-methods');
   }
