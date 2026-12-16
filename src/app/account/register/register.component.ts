@@ -32,7 +32,6 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { transferFundsPath } from '../../app.routes';
 import { WidgetInstance } from 'friendly-challenge';
 import { flags } from '../../featureFlags';
-import type { LoginNavigationState } from '../../login/login.component';
 import { PageMetaService } from '../../page-meta.service';
 import { NavigationService } from '../../navigation.service';
 import { BackendError, errorDescription, errorDetails } from '../../backendError';
@@ -42,6 +41,7 @@ import { EmailVerificationToken } from '../../email-verification-token.resolver'
 import { MatIcon } from '@angular/material/icon';
 import { minPasswordLength } from '../../../environments/common';
 import { PasswordInputComponent } from '../../password-input/password-input.component';
+import { Toast } from '../../toast.service';
 
 @Component({
   selector: 'app-register',
@@ -100,6 +100,7 @@ export class RegisterComponent implements OnInit, OnDestroy, AfterViewInit {
   protected emailVerificationToken?: EmailVerificationToken;
   protected readonly enableOrgAccount = this.flags.enableOrgAccount;
   protected accountType: 'individual' | 'organisation' = 'individual';
+  private toast = inject(Toast);
 
   constructor() {
     this.emailVerificationToken = this.activatedRoute.snapshot.data.emailVerificationToken;
@@ -237,12 +238,10 @@ export class RegisterComponent implements OnInit, OnDestroy, AfterViewInit {
         next: async (person) => {
           const loggedIn = this.identityService.replaceSession(person.id, person.completion_jwt);
           if (loggedIn) {
-            await this.router.navigateByUrl(this.redirectPath);
+            this.redirectToNextPage();
           } else {
-            const state: LoginNavigationState = { newAccountRegistration: true };
-            await this.router.navigateByUrl('/login' + '?r=' + encodeURIComponent(this.redirectPath), {
-              state: state,
-            });
+            // @todo - delete when identity version deployed that always returns a JWT.
+            await this.router.navigateByUrl('/login' + '?r=' + encodeURIComponent(this.redirectPath));
           }
         },
         error: async (error) => {
@@ -307,37 +306,6 @@ export class RegisterComponent implements OnInit, OnDestroy, AfterViewInit {
       }
       this.changeDetectorRef.markForCheck();
     }
-  }
-
-  private login(captchaResponse: string | undefined) {
-    if (!captchaResponse && (flags.bypassFriendlyCaptcha || environment.environmentId === 'regression')) {
-      captchaResponse = 'dummy-captcha-code';
-    }
-
-    if (!captchaResponse) {
-      this.error = 'Captcha error – please try again';
-      this.processing = false;
-      return;
-    }
-
-    this.identityService
-      .login({
-        captcha_code: captchaResponse,
-        email_address: this.registrationForm.value.emailAddress,
-        raw_password: this.registrationForm.value.password,
-      })
-      .subscribe({
-        next: async () => {
-          await this.router.navigateByUrl('/' + transferFundsPath);
-        },
-        error: (error) => {
-          this.error =
-            'Auto login: ' + (error.error.description !== undefined ? error.error.description : error.message) ||
-            'Unknown error';
-          this.processing = false;
-          this.changeDetectorRef.markForCheck();
-        },
-      });
   }
 
   async verificationCodeEntered(verificationCode: string) {
@@ -418,14 +386,17 @@ export class RegisterComponent implements OnInit, OnDestroy, AfterViewInit {
     }
 
     if (loggedIn) {
-      await this.router.navigateByUrl(this.redirectPath);
+      await this.redirectToNextPage();
     } else {
-      const state: LoginNavigationState = { newAccountRegistration: true };
-      await this.router.navigateByUrl('/login' + '?r=' + encodeURIComponent(this.redirectPath), {
-        state: state,
-      });
+      // @todo - delete when identity version deployed that always returns a JWT.
+      await this.router.navigateByUrl('/login' + '?r=' + encodeURIComponent(this.redirectPath));
     }
     this.processing = false;
+  }
+
+  private async redirectToNextPage() {
+    this.toast.showSuccess('You are now registered as a donor');
+    await this.router.navigateByUrl(this.redirectPath);
   }
 
   private extractErrorMessage = (error: BackendError) => {
