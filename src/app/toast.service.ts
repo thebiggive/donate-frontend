@@ -14,6 +14,7 @@ export class Toast {
     this.snackBar.open(message, undefined, {
       duration: this.getDuration(message, 2_000, 7_000),
       panelClass: 'success-bar',
+      verticalPosition: 'top',
     });
   }
 
