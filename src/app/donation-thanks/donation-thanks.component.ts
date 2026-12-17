@@ -1,12 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
-  ElementRef,
   Input,
   OnDestroy,
   OnInit,
   PLATFORM_ID,
-  ViewChild,
   inject,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -17,16 +15,13 @@ import { MatomoTracker } from 'ngx-matomo-client';
 
 import { Campaign } from '../campaign.model';
 import { CampaignService } from '../campaign.service';
-import { Credentials } from '../credentials.model';
 import { Donation, isLargeDonation } from '../donation.model';
 import { DonationService } from '../donation.service';
 import { environment } from '../../environments/environment';
-import { minPasswordLength } from '../../environments/common';
 import { IdentityService } from '../identity.service';
 import { PageMetaService } from '../page-meta.service';
 import { Person } from '../person.model';
 import { myAccountPath } from '../app.routes';
-import { flags } from '../featureFlags';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { BiggivePageSection, BiggiveSocialIcon } from '@biggive/components-angular';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -62,7 +57,6 @@ export class DonationThanksComponent implements OnDestroy, OnInit {
   donation?: Donation;
   encodedShareUrl?: string;
   loggedIn = false;
-  minPasswordLength!: number;
   noAccess = false;
   timedOut = false;
   totalValue?: number;
@@ -75,20 +69,10 @@ export class DonationThanksComponent implements OnDestroy, OnInit {
   private slowLoadTimeout?: ReturnType<typeof setTimeout>;
   private tries = 0;
   protected readonly myAccountPath = myAccountPath;
-  protected readonly flags = flags;
-  protected readonly friendlyCaptchaSiteKey = environment.friendlyCaptchaSiteKey;
-
-  @ViewChild('frccaptcha', { static: false })
-  protected friendlyCaptcha!: ElementRef<HTMLElement>;
-  private friendlyCaptchaSolution: string | undefined;
   protected payByBankPossibleError = false;
 
   faExclamationTriangle = faExclamationTriangle;
   isDataLoaded = false;
-
-  constructor() {
-    this.minPasswordLength = minPasswordLength;
-  }
 
   ngOnInit() {
     this.checkDonation();
@@ -181,39 +165,6 @@ export class DonationThanksComponent implements OnDestroy, OnInit {
 
   protected get cashBalanceInPounds(): number {
     return (this.person?.cash_balance?.gbp || 0) / 100;
-  }
-
-  login() {
-    const captchaCode =
-      this.friendlyCaptchaSolution || (flags.bypassFriendlyCaptcha ? 'dummy-captcha-code' : undefined);
-
-    if (!captchaCode) {
-      // This is expected after ~1 min when the code expires. At this point we should
-      // never be executing the login again because if the captcha was set up at all then
-      // we auto-logged-in with the password the donor just chose.
-      return;
-    }
-
-    const credentials: Credentials = {
-      email_address: this.donation?.emailAddress as string,
-      raw_password: this.person?.raw_password as string,
-      captcha_code: captchaCode,
-    };
-
-    this.identityService.login(credentials).subscribe({
-      next: (_response) => {
-        // It's still the same person, just an upgraded / "complete" token. So for now just recycle the ID. We'll probably improve
-        // `/auth` to return the ID separately soon, so we can do a normal login form that's able to call this without
-        // having to decode the JWT (though maybe that's a good thing for the frontend to be able to do anyway?).
-        // For now, keep console logging these even live, because the app
-        // gives no visual indication that a longer-term token's been
-        // set up yet.
-        console.log('Upgraded local token to a long-lived one with more permissions');
-      },
-      error: (error: HttpErrorResponse) => {
-        this.matomoTracker.trackEvent('identity_error', 'login_failed', `${error.status}: ${error.message}`);
-      },
-    });
   }
 
   private setDonation(donation: Donation) {
