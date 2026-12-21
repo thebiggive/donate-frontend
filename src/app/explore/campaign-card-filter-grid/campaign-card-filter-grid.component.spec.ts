@@ -3,8 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CampaignCardFilterGridComponent } from './campaign-card-filter-grid.component';
 import { HttpClient, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { MatomoModule, MatomoTracker } from 'ngx-matomo-client';
-import { MatomoTestingModule } from 'ngx-matomo-client/testing';
+import { MatomoTracker } from 'ngx-matomo-client';
+import { provideMatomoTesting } from 'ngx-matomo-client/testing';
 import { of } from 'rxjs';
 
 describe('CampaignCardFilterGridComponent', () => {
@@ -16,11 +16,7 @@ describe('CampaignCardFilterGridComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CampaignCardFilterGridComponent],
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        { provide: MatomoModule, useClass: MatomoTestingModule },
-      ],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideMatomoTesting({ disabled: true })],
     }).compileComponents();
 
     httpClient = TestBed.inject(HttpClient);
@@ -51,6 +47,38 @@ describe('CampaignCardFilterGridComponent', () => {
 
     expect(component.ukFilterSelected()).toBeTrue();
     expect(component.mapElement).toBeDefined();
+    expect(component.mapElement?.nativeElement.classList.contains('leaflet-container')).toBeTrue();
+  });
+
+  it('should render restored Near me state with the regional heading and no Near me button', async () => {
+    fixture.destroy();
+    fixture = TestBed.createComponent(CampaignCardFilterGridComponent);
+    fixture.componentRef.setInput('individualCampaigns', []);
+    component = fixture.componentInstance;
+
+    component.offerNearMeOption = true;
+    component.categoryOptions = [];
+    component.beneficiaryOptions = [];
+    component.locationOptions = ['United Kingdom'];
+    component.fetchingLocation = false;
+
+    const position = { coords: { latitude: 51.5432, longitude: -0.1234 } } as GeolocationPosition;
+    component.location = position;
+    component.geoLocation = position;
+    fixture.componentRef.setInput('searchResult', {
+      campaignSummaries: [],
+      UKFilterRegions: [
+        { code: 'E10000012', name: 'Essex' },
+        { code: 'E12000006', name: 'East of England' },
+      ],
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('.campaigns-for-list')?.textContent).toContain(
+      'Campaigns for Essex and East of England',
+    );
+    expect(fixture.nativeElement.querySelector('button[aria-label="Filter by campaigns near me"]')).toBeNull();
     expect(component.mapElement?.nativeElement.classList.contains('leaflet-container')).toBeTrue();
   });
 

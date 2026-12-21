@@ -35,6 +35,8 @@ describe('SearchService', () => {
     expect(queryParams['sortField']).toBe('location');
     expect(queryParams['filterByLatLong']).toBe('true');
     expect(queryParams['r']).toBeDefined();
+    expect(JSON.stringify(queryParams)).not.toContain('51.5');
+    expect(JSON.stringify(queryParams)).not.toContain('-0.1');
   });
 
   it('should update selectedSortLabel when loading query params with location sort', () => {
