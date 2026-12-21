@@ -253,6 +253,15 @@ export class IdentityService {
     this.loginStatusChanged.emit(true);
   }
 
+  replaceSession(id?: string, jwt?: string): boolean {
+    this.logout();
+    if (id && jwt) {
+      this.saveJWT(id, jwt);
+    }
+
+    return this.probablyHaveLoggedInPerson();
+  }
+
   private domainSharedWithWordpress() {
     const hostname = new URL(environment.donateUriPrefix).hostname;
     const parts = hostname.split('.');
@@ -348,17 +357,19 @@ export class IdentityService {
   async setFirstPasswordWithToken(
     password: string,
     { person_uuid, secretNumber }: EmailVerificationToken,
-  ): Promise<object> {
+  ): Promise<boolean> {
     // @todo add an Identity route with UUID included & then switch Donate's used route over
     const uri = `${environment.identityApiPrefix}/people/setFirstPassword`;
 
-    return firstValueFrom(
-      this.http.post(uri, {
+    const response = await firstValueFrom(
+      this.http.post<{ id?: string; jwt?: string }>(uri, {
         personUuid: person_uuid,
         secret: secretNumber,
         password: password,
       }),
     );
+
+    return this.replaceSession(response.id, response.jwt);
   }
 
   async checkNewAccountEmailVerificationTokenValid({

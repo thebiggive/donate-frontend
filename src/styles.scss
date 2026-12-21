@@ -56,8 +56,8 @@ a {
   --mat-snackbar-supporting-text-size: 17px;
   --mat-snackbar-supporting-text-font: mat.m2-font-family(abstract.$app-typography);
   --mat-snackbar-supporting-text-line-height: 20px;
-  background-color: abstract.$colour-primary;
-  color: abstract.$colour-primary-contrast;
+  background-color: abstract.$colour-highlight;
+  color: abstract.$colour-black;
 }
 
 .error-bar {

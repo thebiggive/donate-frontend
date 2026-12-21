@@ -363,7 +363,7 @@ export class RegularGivingComponent implements OnInit, AfterViewInit, OnDestroy 
         this.mandateForm.get('emailAddress')?.disable();
         this.mandateForm.get('password')?.disable();
         this.prepareFormForDonor();
-        this.toast.showSuccess('You are now logged in');
+        this.toast.showSuccess('You are now logged in', { minDurationMs: 5_000 });
       },
     });
   }
@@ -1156,7 +1156,7 @@ export class RegularGivingComponent implements OnInit, AfterViewInit, OnDestroy 
       })
       .subscribe({
         next: async (person: Person) => {
-          this.identityService.saveJWT(person.id!, person.completion_jwt!);
+          this.identityService.replaceSession(person.id, person.completion_jwt);
           const donor = await firstValueFrom(this.identityService.getLoggedInPerson());
           if (!donor) {
             this.toast.showError("Sorry, couldn't load details of donor account");

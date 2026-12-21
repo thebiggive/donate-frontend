@@ -31,13 +31,6 @@ import { addBodyClass, removeBodyClass } from '../bodyStyle';
 import { PasswordInputComponent } from '../password-input/password-input.component';
 import { flags } from '../featureFlags';
 
-export type LoginNavigationState = {
-  /**
-   * True if we came here as a redirect from the registration form.
-   */
-  newAccountRegistration?: boolean;
-};
-
 @Component({
   selector: 'app-login',
   imports: [
@@ -80,7 +73,6 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
 
   protected redirectPath: string = '/my-account';
   protected passwordResetError: undefined | string = undefined;
-  protected readonly registerPath = registerPath;
   protected readonly flags = flags;
 
   protected userAskedForResetLink: boolean = false;
@@ -89,12 +81,6 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   public pageInitialised = false;
   private captchaCode: string | undefined;
   protected registerLink!: string;
-  protected isNewRegistration: boolean = false;
-
-  constructor() {
-    const state: LoginNavigationState = <LoginNavigationState>this.router.currentNavigation()?.extras.state;
-    this.isNewRegistration = !!state?.newAccountRegistration;
-  }
 
   ngOnDestroy() {
     removeBodyClass(this.platformId, 'primary-colour');
