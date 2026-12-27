@@ -246,7 +246,7 @@ export class TransferFundsComponent implements OnInit {
   }
 
   get totalToTransfer(): number {
-    return parseFloat(this.creditAmountField?.value) + this.calculatedTipAmount();
+    return this.sanitiseCurrency(this.creditAmountField?.value) + this.calculatedTipAmount();
   }
 
   /**

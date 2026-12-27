@@ -69,4 +69,33 @@ describe('TransferFundsComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  describe('totalToTransfer', () => {
+    it('adds the percentage tip to a plain credit amount', () => {
+      component.creditAmountField?.setValue('50');
+
+      // Default tip is 15% of £50 = £7 (floored).
+      expect(component.totalToTransfer).toBe(57);
+    });
+
+    it('adds the percentage tip when the credit amount has a £ prefix', () => {
+      component.creditAmountField?.setValue('£50');
+
+      expect(component.totalToTransfer).toBe(57);
+    });
+
+    it('adds the percentage tip when the credit amount has a $ prefix', () => {
+      component.creditAmountField?.setValue('$50');
+
+      expect(component.totalToTransfer).toBe(57);
+    });
+
+    it('adds a custom tip when the credit amount has a currency prefix', () => {
+      component.creditAmountField?.setValue('£50');
+      component.amountsGroup.get('tipPercentage')?.setValue('Other');
+      component.customTipAmountField?.setValue('£5');
+
+      expect(component.totalToTransfer).toBe(55);
+    });
+  });
 });
